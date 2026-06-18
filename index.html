@@ -926,15 +926,15 @@
 
               <Segmented value={pay.paymentMethod} setValue={function (v) { setPay(Object.assign({}, pay, { paymentMethod: v })); }} options={['Maribank', 'RCBC']} />
 
-              {/* QR images live next to index.html. Spaces are URL-encoded as %20. */}
+              {/* QR images (maribank-qr.jpg / rcbc-qr.jpg) live next to index.html. */}
               {pay.paymentMethod === 'Maribank'
                 ? <div className="mt-3 rounded-xl border border-graphite bg-graphite/60 p-4 text-center">
-                    <img src="Maribank%20QR.jfif" alt="Maribank QR" className="mx-auto w-48 h-48 object-contain bg-bone rounded-lg p-1" />
+                    <img src="maribank-qr.jpg" alt="Maribank QR" className="mx-auto w-48 h-48 object-contain bg-bone rounded-lg p-1" />
                     <p className="text-bone/80 text-sm mt-3 font-semibold">Maribank</p>
                     <p className="text-bone/60 text-xs">REPLACE: account name — Mentors Business Café</p>
                   </div>
                 : <div className="mt-3 rounded-xl border border-graphite bg-graphite/60 p-4 text-center">
-                    <img src="RCBC%20QR.jfif" alt="RCBC QR" className="mx-auto w-48 h-48 object-contain bg-bone rounded-lg p-1" />
+                    <img src="rcbc-qr.jpg" alt="RCBC QR" className="mx-auto w-48 h-48 object-contain bg-bone rounded-lg p-1" />
                     <p className="text-bone/80 text-sm mt-3 font-semibold">RCBC</p>
                     <p className="text-bone/60 text-xs">REPLACE: account name — Mentors Business Café</p>
                   </div>}

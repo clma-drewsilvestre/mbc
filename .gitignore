@@ -1,8 +1,2 @@
 # Local preview/editor tooling (not needed in the repo)
 .claude/
-
-# Sensitive: real payment QR codes are intentionally kept OUT of this public
-# repo. They show real bank/account details. They still live in your local
-# folder and are included when you drag the folder to Netlify to deploy.
-Maribank QR.jfif
-RCBC QR.jfif
