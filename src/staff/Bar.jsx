@@ -1,0 +1,188 @@
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { peso, queueLabel, fmtTime, fmtDate, minsAgo } from '../lib/format';
+import { useLive, manilaMidnightISO } from './useLive';
+import { Spinner, ErrorNote } from '../components/ui';
+
+// A short two-tone chime (no audio file needed). Browsers only allow sound after a tap,
+// so the barista taps "Start shift" once.
+let audioCtx = null;
+function chime() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [880, 1320].forEach((f, i) => {
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.frequency.value = f; o.type = 'sine';
+    g.gain.setValueAtTime(0.0001, t + i * 0.18);
+    g.gain.exponentialRampToValueAtTime(0.4, t + i * 0.18 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.35);
+    o.connect(g).connect(audioCtx.destination); o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.4);
+  });
+}
+
+export default function Bar() {
+  const [soundOn, setSoundOn] = useState(!!audioCtx);
+  const [, tick] = useState(0);
+  const orders = useLive(['mbc_orders'], () =>
+    supabase.from('mbc_orders').select('*').gte('created_at', manilaMidnightISO()).order('created_at'));
+  const pending = useLive(['mbc_bookings', 'mbc_members'], async () => {
+    const [b, m] = await Promise.all([
+      supabase.from('mbc_bookings').select('*').eq('status', 'pending_payment').order('created_at'),
+      supabase.from('mbc_members').select('*, tier:mbc_membership_tiers(name)').eq('status', 'pending_payment').order('created_at'),
+    ]);
+    return { data: [...(b.data || []).map((x) => ({ ...x, kind: 'booking' })), ...(m.data || []).map((x) => ({ ...x, kind: 'member' }))], error: b.error || m.error };
+  });
+
+  // Chime when a new order or payment claim arrives.
+  const seen = useRef(null);
+  useEffect(() => {
+    if (!orders.rows) return;
+    const keys = new Set(orders.rows.map((o) => o.id + o.payment_status));
+    if (seen.current && [...keys].some((k) => !seen.current.has(k))) chime();
+    seen.current = keys;
+  }, [orders.rows]);
+
+  useEffect(() => { const iv = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(iv); }, []);
+
+  async function update(id, patch) {
+    const { error } = await supabase.from('mbc_orders').update(patch).eq('id', id);
+    if (error) alert(error.message); else orders.reload();
+  }
+
+  if (!orders.rows) return orders.error ? <ErrorNote>{orders.error}</ErrorNote> : <Spinner />;
+
+  const col = (st) => orders.rows.filter((o) => o.status === st);
+  const done = orders.rows.filter((o) => o.status === 'completed').slice(-6).reverse();
+
+  return (
+    <div className="p-3">
+      {!soundOn && (
+        <button onClick={() => { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); chime(); setSoundOn(true); }}
+          className="w-full mb-3 rounded-xl bg-gold text-espresso py-3 font-bold">
+          🔔 Start shift — tap to turn on new-order sound
+        </button>
+      )}
+
+      {pending.rows?.length > 0 && (
+        <div className="mb-3 rounded-2xl border border-gold/40 bg-gold/5 p-3">
+          <div className="text-xs font-semibold tracking-[0.15em] uppercase text-gold mb-2">Studio & membership payments</div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {pending.rows.map((p) => <PendingPayment key={p.kind + p.id} p={p} onDone={pending.reload} />)}
+          </div>
+        </div>
+      )}
+
+      <div className="grid md:grid-cols-3 gap-3">
+        <Column title="Awaiting payment" count={col('awaiting_payment').length} tone="text-gold">
+          {col('awaiting_payment').map((o) => (
+            <OrderCard key={o.id} o={o}>
+              {o.payment_status === 'claimed'
+                ? <div className="text-xs rounded-lg bg-gold/15 text-gold px-2 py-1.5 mb-2">Customer says paid{o.payment_ref ? ` · ref ${o.payment_ref}` : ''} — check the soundbox</div>
+                : <div className="text-xs text-cream/45 mb-2">Not paid yet</div>}
+              <div className="flex gap-2">
+                <Btn onClick={() => update(o.id, { payment_status: 'paid', paid_at: new Date().toISOString(), status: 'making' })}>✓ {peso(o.total)} received</Btn>
+                <Btn ghost onClick={() => confirm(`Cancel order ${queueLabel(o.queue_no)}?`) && update(o.id, { status: 'cancelled' })}>Cancel</Btn>
+              </div>
+            </OrderCard>
+          ))}
+        </Column>
+
+        <Column title="To make" count={col('making').length} tone="text-rose">
+          {col('making').map((o) => (
+            <OrderCard key={o.id} o={o} big>
+              <Btn onClick={() => update(o.id, { status: 'ready', ready_at: new Date().toISOString() })}>Ready for pickup</Btn>
+            </OrderCard>
+          ))}
+        </Column>
+
+        <Column title="Ready — call it out" count={col('ready').length} tone="text-emerald-300">
+          {col('ready').map((o) => (
+            <OrderCard key={o.id} o={o}>
+              <Btn onClick={() => update(o.id, { status: 'completed', completed_at: new Date().toISOString() })}>Picked up</Btn>
+            </OrderCard>
+          ))}
+          {done.length > 0 && (
+            <div className="mt-4 text-xs text-cream/40">
+              <div className="uppercase tracking-[0.15em] mb-1">Recently picked up</div>
+              {done.map((o) => <div key={o.id}>{queueLabel(o.queue_no)} {o.customer_name} · {peso(o.total)}</div>)}
+            </div>
+          )}
+        </Column>
+      </div>
+    </div>
+  );
+}
+
+function Column({ title, count, tone, children }) {
+  return (
+    <div className="rounded-2xl border border-line bg-roast/60 p-3 min-h-[40vh]">
+      <div className={`text-xs font-semibold tracking-[0.15em] uppercase mb-3 ${tone}`}>{title} · {count}</div>
+      <div className="space-y-2.5">{children}</div>
+    </div>
+  );
+}
+
+function OrderCard({ o, big, children }) {
+  const age = minsAgo(o.created_at);
+  return (
+    <div className="rounded-xl border border-line bg-espresso p-3 fade-in">
+      <div className="flex justify-between items-baseline">
+        <div className="font-serif text-2xl font-extrabold text-rose">{queueLabel(o.queue_no)}</div>
+        <div className={`text-xs ${age >= 10 ? 'text-red-300 font-semibold' : 'text-cream/45'}`}>{age} min</div>
+      </div>
+      <div className="font-semibold">{o.customer_name}</div>
+      <ul className={`mt-2 space-y-1 ${big ? 'text-base' : 'text-sm'}`}>
+        {o.items.map((it, i) => (
+          <li key={i}>
+            <b>{it.qty}×</b> <span className="font-serif font-bold uppercase">{it.name}</span>
+            <span className="text-cream/60"> · {it.temp === 'hot' ? 'HOT' : 'ICED'}{it.sweetness !== 'Regular' ? ` · ${it.sweetness}` : ''}</span>
+          </li>
+        ))}
+      </ul>
+      {o.notes && <div className="text-sm text-gold mt-1">“{o.notes}”</div>}
+      <div className="text-xs text-cream/45 mt-1.5">
+        {peso(o.total)}{o.discount_label ? ` · ${o.discount_label}` : ''}{o.credit_applied ? ` · ${peso(o.credit_applied)} studio credit` : ''}
+        {o.payment_status === 'not_needed' ? ' · covered by credit' : ''}
+      </div>
+      <div className="mt-2.5">{children}</div>
+    </div>
+  );
+}
+
+function Btn({ ghost, ...p }) {
+  return <button {...p} className={`flex-1 w-full rounded-lg py-2.5 text-sm font-semibold ${ghost ? 'border border-line text-cream/60 !w-auto px-3 flex-none' : 'bg-rose text-espresso'}`} />;
+}
+
+function PendingPayment({ p, onDone }) {
+  const table = p.kind === 'booking' ? 'mbc_bookings' : 'mbc_members';
+  async function confirmPaid() {
+    const now = new Date().toISOString();
+    const patch = p.kind === 'booking'
+      ? { payment_status: 'paid', status: 'confirmed', confirmed_at: now }
+      : { payment_status: 'paid', status: 'active', activated_at: now };
+    const { error } = await supabase.from(table).update(patch).eq('id', p.id);
+    if (error) alert(error.message); else onDone();
+  }
+  async function cancel() {
+    if (!confirm('Cancel this request?')) return;
+    const { error } = await supabase.from(table).update({ status: 'cancelled' }).eq('id', p.id);
+    if (error) alert(error.message); else onDone();
+  }
+  return (
+    <div className="rounded-xl border border-line bg-espresso p-3 text-sm">
+      <div className="flex justify-between">
+        <b>{p.kind === 'booking' ? 'Studio booking' : p.tier?.name || 'Membership'}</b>
+        <span className="text-rose font-bold">{peso(p.amount)}</span>
+      </div>
+      <div>{p.name} · {p.mobile}</div>
+      {p.kind === 'booking' && <div className="text-cream/60">{fmtDate(p.start_at)} · {fmtTime(p.start_at)}–{fmtTime(p.end_at)}</div>}
+      <div className={`text-xs mt-1 ${p.payment_status === 'claimed' ? 'text-gold' : 'text-cream/45'}`}>
+        {p.payment_status === 'claimed' ? `Customer says paid${p.payment_ref ? ` · ref ${p.payment_ref}` : ''}` : 'Not paid yet'}
+      </div>
+      <div className="flex gap-2 mt-2">
+        <Btn onClick={confirmPaid}>✓ Received</Btn>
+        <Btn ghost onClick={cancel}>Cancel</Btn>
+      </div>
+    </div>
+  );
+}
