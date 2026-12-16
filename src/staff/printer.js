@@ -13,7 +13,7 @@ const RAWBT_SUFFIX = '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 const KEY = 'mbc.printer';
 const PRINTED_KEY = 'mbc.printed';
 
-export const DEFAULT_PRINTER = { enabled: false, width: 58, autoOnPaid: true, copies: 1 };
+export const DEFAULT_PRINTER = { enabled: false, width: 58, autoOnPaid: true, copies: 1, drawer: false };
 
 export function getPrinter() { return { ...DEFAULT_PRINTER, ...load(KEY, {}) }; }
 export function setPrinter(p) { save(KEY, p); }
@@ -39,6 +39,7 @@ const SIZE = (w, h) => [GS, 0x21, ((w - 1) << 4) | (h - 1)];
 const BOLD = (on) => [ESC, 0x45, on ? 1 : 0];
 const FEED = (n) => [ESC, 0x64, n];
 const CUT = [GS, 0x56, 0x42, 0x00];             // feed + partial cut (ignored by printers without a cutter)
+const DRAWER = [ESC, 0x70, 0x00, 0x19, 0xfa];    // pulse pin 2: opens a cash drawer plugged into the printer
 
 // Cheap printers only know plain ASCII well: drop accents (ñ → n) and swap ₱ for "P".
 function ascii(s) {
@@ -81,7 +82,7 @@ export function buildOrderTicket(o, width = 58) {
   const t = new Ticket().raw(INIT);
 
   t.raw(ALIGN(1)).raw(BOLD(true)).line('MENTORS BUSINESS CAFE').raw(BOLD(false));
-  t.line('BAR TICKET - PICK UP AT THE BAR');
+  t.line(o.source === 'counter' ? 'COUNTER ORDER' : 'STUDIO QR ORDER');
   t.raw(SIZE(3, 3)).raw(BOLD(true)).line(`#${String(o.queue_no).padStart(3, '0')}`);
   t.raw(SIZE(2, 2)).line((wrap(o.customer_name, cols / 2)[0] || '').slice(0, cols / 2)).raw(SIZE(1, 1)).raw(BOLD(false));
   t.line(manilaTime(o.created_at));
@@ -107,7 +108,11 @@ export function buildOrderTicket(o, width = 58) {
   if (o.discount_amount) t.line(pair(`Less ${o.discount_label || 'discount'}`, `-${money(o.discount_amount)}`, cols));
   if (o.credit_applied) t.line(pair('Studio drink credit', `-${money(o.credit_applied)}`, cols));
   t.raw(BOLD(true)).raw(SIZE(1, 2)).line(pair('TOTAL', money(o.total), cols)).raw(SIZE(1, 1)).raw(BOLD(false));
-  const paid = o.payment_status === 'paid' ? 'PAID - QR Ph'
+  if (o.payment_method === 'cash' && o.cash_tendered) {
+    t.line(pair('Cash', money(o.cash_tendered), cols));
+    t.line(pair('Change', money(o.cash_tendered - o.total), cols));
+  }
+  const paid = o.payment_status === 'paid' ? (o.payment_method === 'cash' ? 'PAID - CASH' : 'PAID - QR Ph')
     : o.payment_status === 'not_needed' ? 'COVERED BY STUDIO CREDIT' : 'NOT PAID YET';
   t.raw(ALIGN(1)).raw(BOLD(true)).line(paid).raw(BOLD(false));
 
@@ -145,8 +150,10 @@ export function sendToRawBT(bytes, copies = 1) {
   window.location.href = `intent:base64,${toBase64(all)}${RAWBT_SUFFIX}`;
 }
 
-export function printOrder(o) {
+export function printOrder(o, { openDrawer = false } = {}) {
   const p = getPrinter();
-  sendToRawBT(buildOrderTicket(o, p.width), p.copies);
+  let bytes = buildOrderTicket(o, p.width);
+  if (openDrawer && p.drawer) bytes = new Uint8Array([...DRAWER, ...bytes]);
+  sendToRawBT(bytes, p.copies);
   markPrinted(o.id);
 }

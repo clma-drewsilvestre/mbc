@@ -90,8 +90,8 @@ export default function Bar() {
               <div className="flex gap-2">
                 <Btn onClick={() => {
                   const paidAt = new Date().toISOString();
-                  update(o.id, { payment_status: 'paid', paid_at: paidAt, status: 'making' });
-                  if (printer.enabled && printer.autoOnPaid) print({ ...o, payment_status: 'paid', paid_at: paidAt });
+                  update(o.id, { payment_status: 'paid', payment_method: 'qrph', paid_at: paidAt, status: 'making' });
+                  if (printer.enabled && printer.autoOnPaid) print({ ...o, payment_status: 'paid', payment_method: 'qrph', paid_at: paidAt });
                 }}>✓ {peso(o.total)} received</Btn>
                 <Btn ghost onClick={() => confirm(`Cancel order ${queueLabel(o.queue_no)}?`) && update(o.id, { status: 'cancelled' })}>Cancel</Btn>
               </div>
@@ -153,7 +153,8 @@ function PrinterBar({ printer, save }) {
         <div className="px-3 pb-3 space-y-3 border-t border-line pt-3">
           <p className="text-xs text-cream/55">This tablet prints through the RawBT app (Android). Install RawBT from Google Play, pair your printer in RawBT, then turn this on. These settings are saved on this tablet only.</p>
           <Toggle label="Use the ticket printer" on={printer.enabled} set={(v) => set({ enabled: v })} />
-          <Toggle label="Print automatically when I tap “received”" on={printer.autoOnPaid} set={(v) => set({ autoOnPaid: v })} />
+          <Toggle label="Print automatically when paid (“received” / counter charge)" on={printer.autoOnPaid} set={(v) => set({ autoOnPaid: v })} />
+          <Toggle label="Open the cash drawer on cash sales (drawer plugged into the printer)" on={printer.drawer} set={(v) => set({ drawer: v })} />
           <div className="flex items-center justify-between gap-3">
             <span>Paper width</span>
             <div className="flex gap-1.5">
@@ -209,7 +210,9 @@ function OrderCard({ o, big, children }) {
         <div className="font-serif text-2xl font-extrabold text-accent">{queueLabel(o.queue_no)}</div>
         <div className={`text-xs ${age >= 10 ? 'text-red-300 font-semibold' : 'text-cream/45'}`}>{age} min</div>
       </div>
-      <div className="font-semibold">{o.customer_name}</div>
+      <div className="font-semibold">{o.customer_name}
+        {o.source === 'counter' && <span className="ml-2 align-middle rounded bg-cream/10 px-1.5 py-0.5 text-[10px] tracking-wider text-cream/70">WALK-IN · {o.payment_method === 'cash' ? 'CASH' : o.payment_method === 'qrph' ? 'QR' : 'CREDIT'}</span>}
+      </div>
       <ul className={`mt-2 space-y-1 ${big ? 'text-base' : 'text-sm'}`}>
         {o.items.map((it, i) => (
           <li key={i}>
