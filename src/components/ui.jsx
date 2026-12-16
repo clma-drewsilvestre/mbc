@@ -9,7 +9,7 @@ export function Field({ label, hint, children }) {
 }
 
 export const inputCls =
-  'w-full bg-roast border border-line rounded-xl px-3.5 py-3 text-cream placeholder:text-cream/30 focus:outline-none focus:border-rose';
+  'w-full bg-roast border border-line rounded-xl px-3.5 py-3 text-cream placeholder:text-cream/30 focus:outline-none focus:border-accent';
 
 export function Input(props) {
   return <input {...props} className={inputCls + ' ' + (props.className || '')} />;
@@ -18,8 +18,8 @@ export function Input(props) {
 export function Button({ variant = 'primary', className = '', ...props }) {
   const base = 'w-full rounded-xl py-3.5 font-semibold text-sm tracking-wide transition disabled:opacity-40';
   const v = {
-    primary: 'bg-rose text-espresso active:bg-rosedeep',
-    ghost: 'border border-rose/50 text-rose',
+    primary: 'gold-fill font-bold active:brightness-90',
+    ghost: 'border border-accent/50 text-accent',
     dark: 'bg-crema text-cream border border-line',
   }[variant];
   return <button {...props} className={`${base} ${v} ${className}`} />;

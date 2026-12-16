@@ -30,13 +30,13 @@ export default function Bookings() {
       <div className="flex gap-2 mb-4">
         {[[false, 'Upcoming'], [true, 'Past']].map(([v, l]) => (
           <button key={l} onClick={() => setShowPast(v)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold ${showPast === v ? 'bg-rose text-espresso' : 'border border-line text-cream/70'}`}>{l}</button>
+            className={`px-4 py-2 rounded-lg text-sm font-semibold ${showPast === v ? 'bg-accent text-espresso' : 'border border-line text-cream/70'}`}>{l}</button>
         ))}
       </div>
       {!rows.length && <p className="text-cream/50">No bookings.</p>}
       {Object.entries(byDay).map(([day, list]) => (
         <div key={day} className="mb-5">
-          <h3 className="font-serif text-xl font-bold text-rose mb-2">{day}</h3>
+          <h3 className="font-serif text-xl font-bold text-accent mb-2">{day}</h3>
           <div className="space-y-2">
             {list.map((b) => (
               <div key={b.id} className="rounded-xl border border-line bg-roast p-3 text-sm">
@@ -62,5 +62,5 @@ export default function Bookings() {
 }
 
 export function SmallBtn({ ghost, ...p }) {
-  return <button {...p} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${ghost ? 'border border-line text-cream/60' : 'bg-rose text-espresso'}`} />;
+  return <button {...p} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${ghost ? 'border border-line text-cream/60' : 'bg-accent text-espresso'}`} />;
 }

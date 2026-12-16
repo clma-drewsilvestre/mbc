@@ -41,10 +41,10 @@ export default function StaffApp() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-espresso border-b border-line">
         <div className="flex items-center gap-1 px-3 overflow-x-auto">
-          <div className="font-serif font-extrabold text-rose pr-3 py-3 shrink-0">MBC · Staff</div>
+          <div className="font-serif font-extrabold text-accent pr-3 py-3 shrink-0">MBC · Staff</div>
           {links.map(([to, label]) => (
             <NavLink key={to} to={to} end
-              className={({ isActive }) => `shrink-0 px-3 py-3 text-xs font-semibold tracking-[0.15em] uppercase border-b-2 ${isActive ? 'text-rose border-rose' : 'text-cream/55 border-transparent'}`}>
+              className={({ isActive }) => `shrink-0 px-3 py-3 text-xs font-semibold tracking-[0.15em] uppercase border-b-2 ${isActive ? 'text-accent border-accent' : 'text-cream/55 border-transparent'}`}>
               {label}
             </NavLink>
           ))}
@@ -78,7 +78,7 @@ function Login() {
   return (
     <form onSubmit={submit} className="max-w-sm mx-auto px-5 pt-16">
       <div className="text-center mb-8">
-        <div className="font-serif text-3xl font-extrabold text-rose">MENTORS</div>
+        <div className="font-serif text-3xl font-extrabold text-accent">MENTORS</div>
         <div className="text-xs tracking-[0.3em] text-cream/60">STAFF SIGN-IN</div>
       </div>
       <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></Field>

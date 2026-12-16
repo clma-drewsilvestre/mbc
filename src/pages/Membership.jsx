@@ -36,21 +36,21 @@ export default function Membership() {
 
   return (
     <section className="px-4 pt-5 fade-in">
-      <h1 className="font-serif text-3xl font-bold">Membership</h1>
+      <h1 className="font-serif text-3xl font-extrabold gold-text">Membership</h1>
       <p className="text-sm text-cream/60 mt-1">For the regulars building something here.</p>
 
       <div className="space-y-3 mt-5">
         {tiers.map((t) => (
-          <div key={t.slug} className="rounded-2xl border border-rose/40 bg-gradient-to-br from-rose/15 to-roast p-5">
+          <div key={t.slug} className="rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/15 to-roast p-5">
             <div className="flex justify-between items-start">
               <div>
                 <div className="text-[10px] tracking-[0.25em] uppercase text-gold">♛ {t.discount_pct}% off every drink</div>
                 <h2 className="font-serif text-2xl font-bold mt-1">{t.name}</h2>
               </div>
-              <div className="font-serif text-2xl font-bold text-rose">{peso(t.price)}</div>
+              <div className="font-serif text-2xl font-bold text-accent">{peso(t.price)}</div>
             </div>
             <ul className="mt-3 space-y-1.5 text-sm text-cream/80">
-              {t.perks.map((p) => <li key={p} className="flex gap-2"><span className="text-rose">✦</span>{p}</li>)}
+              {t.perks.map((p) => <li key={p} className="flex gap-2"><span className="text-accent">✦</span>{p}</li>)}
             </ul>
             <Button className="mt-4" onClick={() => setJoining(t)}>Become a {t.name}</Button>
           </div>

@@ -27,7 +27,7 @@ export default function BookingStatus() {
           </>
         )}
         {(b.status === 'confirmed' || b.status === 'completed') && (
-          <div className="rounded-2xl bg-rose text-espresso p-5 text-center">
+          <div className="rounded-2xl bg-accent text-espresso p-5 text-center">
             <div className="text-[11px] tracking-[0.25em] uppercase font-semibold opacity-70">Confirmed · your booking code</div>
             <div className="font-serif text-5xl font-extrabold tracking-widest mt-1">{b.code}</div>
             <p className="text-sm mt-2 font-medium">

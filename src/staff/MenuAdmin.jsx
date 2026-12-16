@@ -20,7 +20,7 @@ export default function MenuAdmin() {
       <p className="text-sm text-cream/55 mb-4">Tap <b>Sold out</b> to hide a drink from remote ordering. Price changes apply to new orders right away.</p>
       {TIERS.map(([key, label]) => (
         <div key={key} className="mb-5">
-          <h3 className="font-serif text-xl font-bold text-rose mb-2 uppercase">{label}</h3>
+          <h3 className="font-serif text-xl font-bold text-accent mb-2 uppercase">{label}</h3>
           {rows.filter((r) => r.tier === key).map((r) => (
             <div key={r.id} className="flex items-center gap-3 rounded-xl border border-line bg-roast p-3 mb-2">
               <div className="flex-1">
@@ -48,7 +48,7 @@ function PriceEdit({ value, onSave }) {
       <span className="text-cream/50 text-sm">₱</span>
       <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} inputMode="numeric"
         className="w-16 bg-espresso border border-line rounded-lg px-2 py-1.5 text-right" />
-      {dirty && <button onClick={() => onSave(Number(v))} className="text-xs text-rose font-semibold px-1">Save</button>}
+      {dirty && <button onClick={() => onSave(Number(v))} className="text-xs text-accent font-semibold px-1">Save</button>}
       {!dirty && <span className="sr-only">{peso(value)}</span>}
     </div>
   );

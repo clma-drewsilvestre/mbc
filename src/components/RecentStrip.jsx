@@ -12,7 +12,7 @@ export default function RecentStrip() {
   const label = last.kind === 'order' ? 'Track your drink order' : last.kind === 'booking' ? 'View your studio booking' : 'View your membership';
   return (
     <div className="max-w-lg mx-auto px-4 pt-3">
-      <Link to={to} className="block rounded-xl border border-rose/40 bg-rose/10 px-4 py-2.5 text-sm text-rose">
+      <Link to={to} className="block rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm text-accent">
         {label} →
       </Link>
     </div>
