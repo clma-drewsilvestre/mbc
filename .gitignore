@@ -1,2 +1,5 @@
 # Local preview/editor tooling (not needed in the repo)
 .claude/
+node_modules/
+dist/
+.env.local

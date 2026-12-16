@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-espresso: #140E0D;
+  --color-roast: #1E1615;
+  --color-crema: #2A201E;
+  --color-line: #3A2C29;
+  --color-cream: #F3E7DD;
+  --color-rose: #E7BFAE;
+  --color-rosedeep: #C98F79;
+  --color-gold: #D9B26A;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: Montserrat, system-ui, sans-serif;
+}
+
+html, body { background: var(--color-espresso); color: var(--color-cream); font-family: var(--font-sans); }
+* { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { color-scheme: dark; }
+.fade-in { animation: fadeIn .25s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.rule { height: 1px; background: linear-gradient(90deg, transparent, var(--color-rose), transparent); opacity: .5; }
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+.safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }

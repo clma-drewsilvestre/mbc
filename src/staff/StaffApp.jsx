@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Routes, Route, Navigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { Field, Input, Button, ErrorNote, Spinner } from '../components/ui';
+import Bar from './Bar';
+import Bookings from './Bookings';
+import Members from './Members';
+import MenuAdmin from './MenuAdmin';
+import Settings from './Settings';
+import Sales from './Sales';
+
+export default function StaffApp() {
+  const [session, setSession] = useState(undefined);
+  const [isStaff, setIsStaff] = useState(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!session) { setIsStaff(null); return; }
+    supabase.rpc('mbc_is_staff').then(({ data }) => setIsStaff(!!data));
+  }, [session]);
+
+  if (session === undefined) return <Spinner />;
+  if (!session) return <Login />;
+  if (isStaff === null) return <Spinner label="Checking access…" />;
+  if (!isStaff) {
+    return (
+      <div className="max-w-sm mx-auto p-6 text-center">
+        <p className="text-cream/70">{session.user.email} isn't set up as café staff yet. Ask the owner to add you.</p>
+        <Button variant="ghost" className="mt-4" onClick={() => supabase.auth.signOut()}>Sign out</Button>
+      </div>
+    );
+  }
+
+  const links = [['', 'Bar'], ['bookings', 'Studio'], ['members', 'Members'], ['menu', 'Menu'], ['sales', 'Sales'], ['settings', 'Settings']];
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 bg-espresso border-b border-line">
+        <div className="flex items-center gap-1 px-3 overflow-x-auto">
+          <div className="font-serif font-extrabold text-rose pr-3 py-3 shrink-0">MBC · Staff</div>
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} end
+              className={({ isActive }) => `shrink-0 px-3 py-3 text-xs font-semibold tracking-[0.15em] uppercase border-b-2 ${isActive ? 'text-rose border-rose' : 'text-cream/55 border-transparent'}`}>
+              {label}
+            </NavLink>
+          ))}
+          <button onClick={() => supabase.auth.signOut()} className="ml-auto shrink-0 text-xs text-cream/45 px-3">Sign out</button>
+        </div>
+      </header>
+      <Routes>
+        <Route index element={<Bar />} />
+        <Route path="bookings" element={<Bookings />} />
+        <Route path="members" element={<Members />} />
+        <Route path="menu" element={<MenuAdmin />} />
+        <Route path="sales" element={<Sales />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/staff" replace />} />
+      </Routes>
+    </div>
+  );
+}
+
+function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault(); setErr(''); setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) setErr(error.message);
+    setBusy(false);
+  }
+  return (
+    <form onSubmit={submit} className="max-w-sm mx-auto px-5 pt-16">
+      <div className="text-center mb-8">
+        <div className="font-serif text-3xl font-extrabold text-rose">MENTORS</div>
+        <div className="text-xs tracking-[0.3em] text-cream/60">STAFF SIGN-IN</div>
+      </div>
+      <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></Field>
+      <Field label="Password"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
+      <ErrorNote>{err}</ErrorNote>
+      <Button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+    </form>
+  );
+}
