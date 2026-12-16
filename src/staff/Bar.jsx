@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { peso, queueLabel, fmtTime, fmtDate, minsAgo } from '../lib/format';
 import { useLive, manilaMidnightISO } from './useLive';
 import { Spinner, ErrorNote } from '../components/ui';
+import { getPrinter, setPrinter, printOrder, printedIds, sendToRawBT, buildTestTicket } from './printer';
 
 // A short two-tone chime (no audio file needed). Browsers only allow sound after a tap,
 // so the barista taps "Start shift" once.
@@ -22,6 +23,11 @@ function chime() {
 
 export default function Bar() {
   const [soundOn, setSoundOn] = useState(!!audioCtx);
+  const [printer, setPrinterState] = useState(getPrinter);
+  const [printed, setPrinted] = useState(printedIds);
+  const savePrinter = (p) => { setPrinter(p); setPrinterState(p); };
+  // Called straight from a tap: RawBT only opens from a user tap.
+  const print = (o) => { printOrder(o); setPrinted(printedIds()); };
   const [, tick] = useState(0);
   const orders = useLive(['mbc_orders'], () =>
     supabase.from('mbc_orders').select('*').gte('created_at', manilaMidnightISO()).order('created_at'));
@@ -63,6 +69,8 @@ export default function Bar() {
         </button>
       )}
 
+      <PrinterBar printer={printer} save={savePrinter} />
+
       {pending.rows?.length > 0 && (
         <div className="mb-3 rounded-2xl border border-gold/40 bg-gold/5 p-3">
           <div className="text-xs font-semibold tracking-[0.15em] uppercase text-gold mb-2">Studio & membership payments</div>
@@ -80,7 +88,11 @@ export default function Bar() {
                 ? <div className="text-xs rounded-lg bg-gold/15 text-gold px-2 py-1.5 mb-2">Customer says paid{o.payment_ref ? ` · ref ${o.payment_ref}` : ''} — check the soundbox</div>
                 : <div className="text-xs text-cream/45 mb-2">Not paid yet</div>}
               <div className="flex gap-2">
-                <Btn onClick={() => update(o.id, { payment_status: 'paid', paid_at: new Date().toISOString(), status: 'making' })}>✓ {peso(o.total)} received</Btn>
+                <Btn onClick={() => {
+                  const paidAt = new Date().toISOString();
+                  update(o.id, { payment_status: 'paid', paid_at: paidAt, status: 'making' });
+                  if (printer.enabled && printer.autoOnPaid) print({ ...o, payment_status: 'paid', paid_at: paidAt });
+                }}>✓ {peso(o.total)} received</Btn>
                 <Btn ghost onClick={() => confirm(`Cancel order ${queueLabel(o.queue_no)}?`) && update(o.id, { status: 'cancelled' })}>Cancel</Btn>
               </div>
             </OrderCard>
@@ -90,7 +102,10 @@ export default function Bar() {
         <Column title="To make" count={col('making').length} tone="text-accent">
           {col('making').map((o) => (
             <OrderCard key={o.id} o={o} big>
-              <Btn onClick={() => update(o.id, { status: 'ready', ready_at: new Date().toISOString() })}>Ready for pickup</Btn>
+              <div className="flex gap-2">
+                <Btn onClick={() => update(o.id, { status: 'ready', ready_at: new Date().toISOString() })}>Ready for pickup</Btn>
+                {printer.enabled && <PrintBtn done={printed.has(o.id)} onClick={() => print(o)} />}
+              </div>
             </OrderCard>
           ))}
         </Column>
@@ -98,7 +113,10 @@ export default function Bar() {
         <Column title="Ready — call it out" count={col('ready').length} tone="text-emerald-300">
           {col('ready').map((o) => (
             <OrderCard key={o.id} o={o}>
-              <Btn onClick={() => update(o.id, { status: 'completed', completed_at: new Date().toISOString() })}>Picked up</Btn>
+              <div className="flex gap-2">
+                <Btn onClick={() => update(o.id, { status: 'completed', completed_at: new Date().toISOString() })}>Picked up</Btn>
+                {printer.enabled && <PrintBtn done={printed.has(o.id)} onClick={() => print(o)} />}
+              </div>
             </OrderCard>
           ))}
           {done.length > 0 && (
@@ -110,6 +128,67 @@ export default function Bar() {
         </Column>
       </div>
     </div>
+  );
+}
+
+function PrintBtn({ done, onClick }) {
+  return (
+    <button onClick={onClick} title={done ? 'Print the ticket again' : 'Not printed yet'}
+      className={`flex-none rounded-lg px-3 py-2.5 text-sm font-semibold ${done ? 'border border-line text-cream/60' : 'bg-gold text-espresso pulse'}`}>
+      🖨 {done ? 'Reprint' : 'Print'}
+    </button>
+  );
+}
+
+function PrinterBar({ printer, save }) {
+  const [open, setOpen] = useState(false);
+  const set = (patch) => save({ ...printer, ...patch });
+  return (
+    <div className="mb-3 rounded-2xl border border-line bg-roast/60 text-sm">
+      <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between px-3 py-2.5">
+        <span>🖨 Ticket printer: <b className={printer.enabled ? 'text-emerald-300' : 'text-cream/50'}>{printer.enabled ? `On · ${printer.width}mm${printer.autoOnPaid ? ' · prints when paid' : ''}` : 'Off'}</b></span>
+        <span className="text-cream/50">{open ? 'Close' : 'Set up'}</span>
+      </button>
+      {open && (
+        <div className="px-3 pb-3 space-y-3 border-t border-line pt-3">
+          <p className="text-xs text-cream/55">This tablet prints through the RawBT app (Android). Install RawBT from Google Play, pair your printer in RawBT, then turn this on. These settings are saved on this tablet only.</p>
+          <Toggle label="Use the ticket printer" on={printer.enabled} set={(v) => set({ enabled: v })} />
+          <Toggle label="Print automatically when I tap “received”" on={printer.autoOnPaid} set={(v) => set({ autoOnPaid: v })} />
+          <div className="flex items-center justify-between gap-3">
+            <span>Paper width</span>
+            <div className="flex gap-1.5">
+              {[58, 80].map((w) => (
+                <button key={w} onClick={() => set({ width: w })}
+                  className={`rounded-lg px-3 py-1.5 font-semibold ${printer.width === w ? 'bg-accent text-espresso' : 'border border-line text-cream/70'}`}>{w}mm</button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span>Copies per order</span>
+            <div className="flex gap-1.5">
+              {[1, 2].map((c) => (
+                <button key={c} onClick={() => set({ copies: c })}
+                  className={`rounded-lg px-3 py-1.5 font-semibold ${printer.copies === c ? 'bg-accent text-espresso' : 'border border-line text-cream/70'}`}>{c}</button>
+              ))}
+            </div>
+          </div>
+          <button onClick={() => sendToRawBT(buildTestTicket(printer.width))}
+            className="w-full rounded-lg border border-accent text-accent py-2.5 font-semibold">Print a test ticket</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Toggle({ label, on, set }) {
+  return (
+    <label className="flex items-center justify-between gap-3 cursor-pointer">
+      <span>{label}</span>
+      <button type="button" onClick={() => set(!on)} aria-pressed={on}
+        className={`relative w-12 h-7 rounded-full transition ${on ? 'bg-emerald-500' : 'bg-line'}`}>
+        <span className={`absolute top-1 w-5 h-5 rounded-full bg-cream transition-all ${on ? 'left-6' : 'left-1'}`} />
+      </button>
+    </label>
   );
 }
 
