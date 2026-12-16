@@ -87,7 +87,7 @@ export default function Bar() {
           ))}
         </Column>
 
-        <Column title="To make" count={col('making').length} tone="text-rose">
+        <Column title="To make" count={col('making').length} tone="text-accent">
           {col('making').map((o) => (
             <OrderCard key={o.id} o={o} big>
               <Btn onClick={() => update(o.id, { status: 'ready', ready_at: new Date().toISOString() })}>Ready for pickup</Btn>
@@ -127,7 +127,7 @@ function OrderCard({ o, big, children }) {
   return (
     <div className="rounded-xl border border-line bg-espresso p-3 fade-in">
       <div className="flex justify-between items-baseline">
-        <div className="font-serif text-2xl font-extrabold text-rose">{queueLabel(o.queue_no)}</div>
+        <div className="font-serif text-2xl font-extrabold text-accent">{queueLabel(o.queue_no)}</div>
         <div className={`text-xs ${age >= 10 ? 'text-red-300 font-semibold' : 'text-cream/45'}`}>{age} min</div>
       </div>
       <div className="font-semibold">{o.customer_name}</div>
@@ -150,7 +150,7 @@ function OrderCard({ o, big, children }) {
 }
 
 function Btn({ ghost, ...p }) {
-  return <button {...p} className={`flex-1 w-full rounded-lg py-2.5 text-sm font-semibold ${ghost ? 'border border-line text-cream/60 !w-auto px-3 flex-none' : 'bg-rose text-espresso'}`} />;
+  return <button {...p} className={`flex-1 w-full rounded-lg py-2.5 text-sm font-semibold ${ghost ? 'border border-line text-cream/60 !w-auto px-3 flex-none' : 'bg-accent text-espresso'}`} />;
 }
 
 function PendingPayment({ p, onDone }) {
@@ -172,7 +172,7 @@ function PendingPayment({ p, onDone }) {
     <div className="rounded-xl border border-line bg-espresso p-3 text-sm">
       <div className="flex justify-between">
         <b>{p.kind === 'booking' ? 'Studio booking' : p.tier?.name || 'Membership'}</b>
-        <span className="text-rose font-bold">{peso(p.amount)}</span>
+        <span className="text-accent font-bold">{peso(p.amount)}</span>
       </div>
       <div>{p.name} · {p.mobile}</div>
       {p.kind === 'booking' && <div className="text-cream/60">{fmtDate(p.start_at)} · {fmtTime(p.start_at)}–{fmtTime(p.end_at)}</div>}

@@ -68,7 +68,7 @@ export default function Settings() {
             const on = s.studio_days.includes(n);
             return (
               <button key={n} onClick={() => setS({ ...s, studio_days: on ? s.studio_days.filter((d) => d !== n) : [...s.studio_days, n].sort() })}
-                className={`flex-1 py-2 rounded-lg text-xs font-semibold ${on ? 'bg-rose text-espresso' : 'border border-line text-cream/50'}`}>{l}</button>
+                className={`flex-1 py-2 rounded-lg text-xs font-semibold ${on ? 'bg-accent text-espresso' : 'border border-line text-cream/50'}`}>{l}</button>
             );
           })}
         </div>

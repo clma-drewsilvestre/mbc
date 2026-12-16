@@ -30,7 +30,7 @@ export default function PayPanel({ kind, id, amount, paymentStatus, onClaimed })
     <div className="rounded-2xl border border-line bg-roast p-4">
       <div className="text-center">
         <div className="text-[11px] tracking-[0.2em] uppercase text-cream/60">Amount to pay</div>
-        <div className="font-serif text-4xl font-bold text-rose mt-1">{peso(amount)}</div>
+        <div className="font-serif text-4xl font-bold text-accent mt-1">{peso(amount)}</div>
         <p className="text-xs text-cream/55 mt-1">Enter this exact amount in your app.</p>
       </div>
 
@@ -39,10 +39,10 @@ export default function PayPanel({ kind, id, amount, paymentStatus, onClaimed })
       <ol className="text-sm text-cream/75 mt-4 space-y-1.5 list-decimal pl-5">
         <li>Tap <b className="text-cream">Save QR</b> below (or screenshot it).</li>
         <li>Open GCash, Maya or your bank app → <b className="text-cream">Pay QR</b> → <b className="text-cream">Upload from gallery</b>.</li>
-        <li>Pay <b className="text-rose">{peso(amount)}</b>, then come back and tap <b className="text-cream">I've paid</b>.</li>
+        <li>Pay <b className="text-accent">{peso(amount)}</b>, then come back and tap <b className="text-cream">I've paid</b>.</li>
       </ol>
 
-      <a href="/qrph.jpg" download="MBC-QRPh.jpg" className="block text-center mt-4 rounded-xl border border-rose/50 text-rose py-3 text-sm font-semibold">
+      <a href="/qrph.jpg" download="MBC-QRPh.jpg" className="block text-center mt-4 rounded-xl border border-accent/50 text-accent py-3 text-sm font-semibold">
         Save QR
       </a>
 

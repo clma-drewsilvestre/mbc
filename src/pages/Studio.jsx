@@ -74,7 +74,7 @@ export default function Studio() {
 
   return (
     <section className="px-4 pt-5 fade-in">
-      <h1 className="font-serif text-3xl font-bold">Book the Studio</h1>
+      <h1 className="font-serif text-3xl font-extrabold gold-text">Book the Studio</h1>
       <p className="text-sm text-cream/60 mt-1">
         {peso(s.studio_rate)} per hour · minimum {s.studio_min_hours} hours · includes {peso(s.studio_credit)} in café drinks.
       </p>
@@ -90,7 +90,7 @@ export default function Studio() {
           const date = new Date(d + 'T00:00:00Z');
           return (
             <button key={d} disabled={!open} onClick={() => pickDay(d)}
-              className={`shrink-0 w-14 rounded-xl border py-2 text-center disabled:opacity-30 ${day === d ? 'bg-rose text-espresso border-rose' : 'border-line'}`}>
+              className={`shrink-0 w-14 rounded-xl border py-2 text-center disabled:opacity-30 ${day === d ? 'bg-accent text-espresso border-accent' : 'border-line'}`}>
               <div className="text-[10px] uppercase tracking-wider">{DOW[isoDow(d)]}</div>
               <div className="text-lg font-bold leading-tight">{date.getUTCDate()}</div>
               <div className="text-[10px] uppercase">{date.toLocaleString('en', { month: 'short', timeZone: 'UTC' })}</div>
@@ -105,7 +105,7 @@ export default function Studio() {
           <div className="grid grid-cols-3 gap-2">
             {startHours.map((h) => (
               <button key={h} disabled={!startOk(h)} onClick={() => pickStart(h)}
-                className={`rounded-xl border py-2.5 text-sm font-semibold disabled:opacity-25 disabled:line-through ${start === h ? 'bg-rose text-espresso border-rose' : 'border-line'}`}>
+                className={`rounded-xl border py-2.5 text-sm font-semibold disabled:opacity-25 disabled:line-through ${start === h ? 'bg-accent text-espresso border-accent' : 'border-line'}`}>
                 {hourLabel(h)}
               </button>
             ))}

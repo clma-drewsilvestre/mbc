@@ -4,6 +4,7 @@ import { usePoll } from '../lib/usePoll';
 import { peso, queueLabel, fmtTime } from '../lib/format';
 import PayPanel from '../components/PayPanel';
 import { Card, Row, Spinner } from '../components/ui';
+import { DrinkPhoto } from '../lib/photos';
 
 const STEPS = [
   ['awaiting_payment', 'Payment'],
@@ -25,7 +26,7 @@ export default function OrderStatus() {
   }, [o?.status]);
 
   if (o === undefined) return error ? <p className="p-6 text-center text-red-300">{error}</p> : <Spinner />;
-  if (o === null) return <p className="p-6 text-center text-cream/60">Order not found. <Link to="/" className="text-rose underline">Back to menu</Link></p>;
+  if (o === null) return <p className="p-6 text-center text-cream/60">Order not found. <Link to="/" className="text-accent underline">Back to menu</Link></p>;
 
   const idx = STEPS.findIndex(([s]) => s === o.status);
 
@@ -33,7 +34,7 @@ export default function OrderStatus() {
     <section className="px-4 pt-5 fade-in">
       <div className="text-center">
         <div className="text-[11px] tracking-[0.25em] uppercase text-cream/55">Order for {o.customer_name}</div>
-        <div className="font-serif text-6xl font-extrabold text-rose mt-1">{queueLabel(o.queue_no)}</div>
+        <div className="font-serif text-6xl font-extrabold text-accent mt-1">{queueLabel(o.queue_no)}</div>
         <div className="text-xs text-cream/45 mt-1">Placed {fmtTime(o.created_at)}</div>
       </div>
 
@@ -45,8 +46,8 @@ export default function OrderStatus() {
         <div className="flex items-center gap-1 mt-6">
           {STEPS.map(([s, label], i) => (
             <div key={s} className="flex-1 text-center">
-              <div className={`h-1.5 rounded-full ${i <= idx ? 'bg-rose' : 'bg-line'} ${i === idx && o.status !== 'completed' ? 'pulse' : ''}`} />
-              <div className={`text-[10px] tracking-wider uppercase mt-1.5 ${i <= idx ? 'text-rose' : 'text-cream/40'}`}>{label}</div>
+              <div className={`h-1.5 rounded-full ${i <= idx ? 'bg-accent' : 'bg-line'} ${i === idx && o.status !== 'completed' ? 'pulse' : ''}`} />
+              <div className={`text-[10px] tracking-wider uppercase mt-1.5 ${i <= idx ? 'text-accent' : 'text-cream/40'}`}>{label}</div>
             </div>
           ))}
         </div>
@@ -63,7 +64,7 @@ export default function OrderStatus() {
           </Card>
         )}
         {o.status === 'ready' && (
-          <div className="rounded-2xl bg-rose text-espresso p-5 text-center">
+          <div className="rounded-2xl bg-accent text-espresso p-5 text-center">
             <div className="font-serif text-3xl font-extrabold">Ready at the bar!</div>
             <p className="text-sm mt-1 font-medium">Show {queueLabel(o.queue_no)} to our barista to pick up.</p>
           </div>
@@ -78,8 +79,9 @@ export default function OrderStatus() {
 
       <Card className="mt-5">
         {o.items.map((it, i) => (
-          <div key={i} className="flex justify-between text-sm py-1">
-            <span>{it.qty}× <b className="font-serif uppercase">{it.name}</b> <span className="text-cream/50">· {it.temp} · {it.sweetness}</span></span>
+          <div key={i} className="flex items-center gap-3 text-sm py-1.5">
+            <DrinkPhoto slug={it.slug} alt="" className="w-11 h-11 shrink-0" />
+            <span className="flex-1">{it.qty}× <b className="font-serif uppercase">{it.name}</b> <span className="text-cream/50">· {it.temp} · {it.sweetness}</span></span>
             <span>{peso(it.line_total)}</span>
           </div>
         ))}
@@ -90,7 +92,7 @@ export default function OrderStatus() {
         <Row label={o.payment_status === 'paid' || o.payment_status === 'not_needed' ? 'Paid' : 'Total'} value={peso(o.total)} bold />
       </Card>
 
-      <Link to="/" className="block text-center text-sm text-rose mt-5">Order another drink</Link>
+      <Link to="/" className="block text-center text-sm text-accent mt-5">Order another drink</Link>
     </section>
   );
 }

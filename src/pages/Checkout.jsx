@@ -6,6 +6,7 @@ import { peso } from '../lib/format';
 import { load, save, rememberRecent } from '../lib/store';
 import { Field, Input, Button, ErrorNote, Row, Card } from '../components/ui';
 import { Stepper } from './Menu';
+import { DrinkPhoto } from '../lib/photos';
 
 export default function Checkout() {
   const cart = useCart();
@@ -25,7 +26,7 @@ export default function Checkout() {
     return (
       <div className="px-5 py-16 text-center">
         <p className="text-cream/60">Your order is empty.</p>
-        <Link to="/" className="inline-block mt-4 text-rose underline underline-offset-4">Back to the menu</Link>
+        <Link to="/" className="inline-block mt-4 text-accent underline underline-offset-4">Back to the menu</Link>
       </div>
     );
   }
@@ -74,20 +75,21 @@ export default function Checkout() {
 
   return (
     <section className="px-4 pt-5 fade-in">
-      <h1 className="font-serif text-3xl font-bold">Your order</h1>
+      <h1 className="font-serif text-3xl font-extrabold gold-text">Your order</h1>
       <p className="text-sm text-cream/55">Pick up at the bar when your number is called.</p>
 
       <Card className="mt-4">
         {cart.lines.map((l) => (
-          <div key={l.key} className="flex items-center justify-between gap-3 py-2.5 border-b border-line last:border-0">
-            <div className="min-w-0">
+          <div key={l.key} className="flex items-center gap-3 py-2.5 border-b border-line last:border-0">
+            <DrinkPhoto slug={l.slug} alt="" className="w-14 h-14 shrink-0" />
+            <div className="min-w-0 flex-1">
               <div className="font-semibold uppercase font-serif">{l.name}</div>
               <div className="text-xs text-cream/55">{l.temp === 'hot' ? 'Hot 12oz' : 'Iced 16oz'} · {l.sweetness} · {peso(l.price)}</div>
             </div>
             <Stepper qty={l.qty} setQty={(q) => cart.setQty(l.key, q)} min={0} />
           </div>
         ))}
-        <Link to="/" className="block text-center text-sm text-rose mt-3">+ Add more drinks</Link>
+        <Link to="/" className="block text-center text-sm text-accent mt-3">+ Add more drinks</Link>
       </Card>
 
       <div className="mt-5">
@@ -138,7 +140,7 @@ function CodeRow({ label, value, setValue, onCheck, placeholder, result }) {
       <span className="block text-[11px] tracking-[0.15em] uppercase text-cream/60 mb-1.5">{label}</span>
       <div className="flex gap-2">
         <Input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} placeholder={placeholder} className="uppercase tracking-widest" />
-        <button onClick={onCheck} className="shrink-0 px-4 rounded-xl border border-rose/50 text-rose text-sm font-semibold">Apply</button>
+        <button onClick={onCheck} className="shrink-0 px-4 rounded-xl border border-accent/50 text-accent text-sm font-semibold">Apply</button>
       </div>
       {result && <div className="text-xs mt-1.5">{result}</div>}
     </div>

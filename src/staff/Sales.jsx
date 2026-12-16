@@ -43,7 +43,7 @@ export default function Sales() {
       <div className="flex gap-2 items-end mb-4 flex-wrap">
         <label className="text-xs text-cream/60">From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="text-xs text-cream/60">To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <button onClick={exportCSV} className="ml-auto px-4 py-3 rounded-xl border border-rose/50 text-rose text-sm font-semibold">Export CSV</button>
+        <button onClick={exportCSV} className="ml-auto px-4 py-3 rounded-xl border border-accent/50 text-accent text-sm font-semibold">Export CSV</button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         <Stat label="Drinks (QR paid)" value={peso(drinkCash)} />
@@ -52,7 +52,7 @@ export default function Sales() {
         <Stat label="Total received" value={peso(drinkCash + studio + members)} gold />
       </div>
       <p className="text-xs text-cream/50 mt-2">Studio drink credit redeemed: {peso(credit)} · Orders: {data.orders.length} ({data.orders.filter((o) => o.status === 'cancelled').length} cancelled)</p>
-      <h3 className="font-serif text-xl font-bold text-rose mt-6 mb-2">Cups sold</h3>
+      <h3 className="font-serif text-xl font-bold text-accent mt-6 mb-2">Cups sold</h3>
       <div className="grid grid-cols-2 gap-1 text-sm">
         {Object.entries(cups).sort((a, b) => b[1] - a[1]).map(([n, c]) => (
           <div key={n} className="flex justify-between border-b border-line py-1"><span className="font-serif uppercase">{n}</span><b>{c}</b></div>
@@ -65,7 +65,7 @@ export default function Sales() {
 
 function Stat({ label, value, gold }) {
   return (
-    <div className={`rounded-xl p-3 ${gold ? 'bg-rose text-espresso' : 'border border-line bg-roast'}`}>
+    <div className={`rounded-xl p-3 ${gold ? 'bg-accent text-espresso' : 'border border-line bg-roast'}`}>
       <div className="text-[10px] uppercase tracking-[0.15em] opacity-70">{label}</div>
       <div className="font-serif text-2xl font-bold">{value}</div>
     </div>

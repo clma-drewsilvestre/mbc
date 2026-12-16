@@ -27,7 +27,7 @@ export default function MemberStatus() {
         <PayPanel kind="member" id={m.id} amount={m.amount} paymentStatus={m.payment_status} onClaimed={refresh} />
       )}
       {m.status === 'active' && (
-        <div className="rounded-2xl bg-gradient-to-br from-gold to-rose text-espresso p-6 text-center">
+        <div className="rounded-2xl bg-gradient-to-br from-gold to-accent text-espresso p-6 text-center">
           <div className="text-[11px] tracking-[0.25em] uppercase font-semibold opacity-70">♛ Your member code</div>
           <div className="font-serif text-5xl font-extrabold tracking-widest mt-1">{m.code}</div>
           <p className="text-sm mt-2 font-medium">Enter it with your mobile number at checkout for {m.discount_pct}% off. We've saved it on this phone too.</p>
