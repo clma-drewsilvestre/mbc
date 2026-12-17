@@ -43,7 +43,7 @@ export default function StaffApp() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-espresso border-b border-line">
         <div className="flex items-center gap-1 px-3 overflow-x-auto">
-          <div className="font-serif font-extrabold text-accent pr-3 py-3 shrink-0">MBC · Staff</div>
+          <div className="flex items-center gap-2 font-serif font-extrabold text-accent pr-3 py-2 shrink-0"><img src="/icon-192.png" alt="" className="w-7 h-7 rounded-md" />Staff</div>
           {links.map(([to, label]) => (
             <NavLink key={to} to={to} end
               className={({ isActive }) => `shrink-0 px-3 py-3 text-xs font-semibold tracking-[0.15em] uppercase border-b-2 ${isActive ? 'text-accent border-accent' : 'text-cream/55 border-transparent'}`}>
@@ -82,7 +82,7 @@ function Login() {
   return (
     <form onSubmit={submit} className="max-w-sm mx-auto px-5 pt-16">
       <div className="text-center mb-8">
-        <div className="font-serif text-3xl font-extrabold text-accent">MENTORS</div>
+        <img src="/menu/logo.webp" alt="Mentors Business Café" width="560" height="147" className="h-14 w-auto mx-auto mix-blend-lighten" />
         <div className="text-xs tracking-[0.3em] text-cream/60">STAFF SIGN-IN</div>
       </div>
       <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></Field>

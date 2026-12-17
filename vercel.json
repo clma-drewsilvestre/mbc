@@ -2,5 +2,5 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|qrph.jpg|favicon.svg).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!assets/|menu/|qrph.jpg|favicon-|apple-touch-icon|icon-|site.webmanifest).*)", "destination": "/index.html" }]
 }
