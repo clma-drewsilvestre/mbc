@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { rpc } from '../lib/supabase';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase, rpc } from '../lib/supabase';
 import { useMenu, TIERS } from '../lib/useMenu';
 import { peso, queueLabel } from '../lib/format';
 import { DrinkPhoto } from '../lib/photos';
@@ -28,6 +29,10 @@ export default function Counter() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
+  const [dayOpen, setDayOpen] = useState(true);
+  useEffect(() => {
+    supabase.from('mbc_shifts').select('id').eq('status', 'open').maybeSingle().then(({ data, error: e }) => { if (!e) setDayOpen(!!data); });
+  }, []);
 
   if (!menu) return error ? <div className="p-4"><ErrorNote>{error}</ErrorNote></div> : <Spinner />;
 
@@ -112,6 +117,11 @@ export default function Counter() {
     <div className="p-3 grid md:grid-cols-[1fr_340px] lg:grid-cols-[1fr_400px] gap-3 items-start">
       {/* ---------- Menu ---------- */}
       <div>
+        {!dayOpen && (
+          <Link to="/staff/close" className="block mb-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-gold">
+            The day isn’t open yet — tap here to enter the starting cash before taking cash sales.
+          </Link>
+        )}
         {settings && !settings.ordering_open && (
           <p className="mb-2 text-xs text-cream/50">Studio QR ordering is paused — counter orders still work.</p>
         )}

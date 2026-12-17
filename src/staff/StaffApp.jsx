@@ -9,6 +9,7 @@ import MenuAdmin from './MenuAdmin';
 import Settings from './Settings';
 import Sales from './Sales';
 import Counter from './Counter';
+import Close from './Close';
 
 export default function StaffApp() {
   const [session, setSession] = useState(undefined);
@@ -37,7 +38,7 @@ export default function StaffApp() {
     );
   }
 
-  const links = [['', 'Bar'], ['counter', 'Counter'], ['bookings', 'Studio'], ['members', 'Members'], ['menu', 'Menu'], ['sales', 'Sales'], ['settings', 'Settings']];
+  const links = [['', 'Bar'], ['counter', 'Counter'], ['bookings', 'Studio'], ['members', 'Members'], ['menu', 'Menu'], ['sales', 'Sales'], ['close', 'Close'], ['settings', 'Settings']];
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-espresso border-b border-line">
@@ -59,6 +60,7 @@ export default function StaffApp() {
         <Route path="members" element={<Members />} />
         <Route path="menu" element={<MenuAdmin />} />
         <Route path="sales" element={<Sales />} />
+        <Route path="close" element={<Close />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/staff" replace />} />
       </Routes>

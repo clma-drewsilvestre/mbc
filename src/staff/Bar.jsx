@@ -93,7 +93,12 @@ export default function Bar() {
                   update(o.id, { payment_status: 'paid', payment_method: 'qrph', paid_at: paidAt, status: 'making' });
                   if (printer.enabled && printer.autoOnPaid) print({ ...o, payment_status: 'paid', payment_method: 'qrph', paid_at: paidAt });
                 }}>✓ {peso(o.total)} received</Btn>
-                <Btn ghost onClick={() => confirm(`Cancel order ${queueLabel(o.queue_no)}?`) && update(o.id, { status: 'cancelled' })}>Cancel</Btn>
+                <Btn ghost onClick={() => {
+                  const reason = prompt(`Cancel order ${queueLabel(o.queue_no)} (${o.customer_name})?\nWhy? (shows on the day-close report)`);
+                  if (reason === null) return;
+                  if (!reason.trim()) { alert('Please type a reason to cancel.'); return; }
+                  update(o.id, { status: 'cancelled', cancel_reason: reason.trim() });
+                }}>Cancel</Btn>
               </div>
             </OrderCard>
           ))}

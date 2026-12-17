@@ -157,3 +157,70 @@ export function printOrder(o, { openDrawer = false } = {}) {
   sendToRawBT(bytes, p.copies);
   markPrinted(o.id);
 }
+
+// ---- End-of-day Z-report ----
+export function buildCloseTicket(r, width = 58) {
+  const cols = width >= 80 ? 48 : 32;
+  const dash = '-'.repeat(cols);
+  const t = new Ticket().raw(INIT).raw(ALIGN(1));
+  t.raw(BOLD(true)).line('MENTORS BUSINESS CAFE').raw(SIZE(2, 2)).line('DAY CLOSE').raw(SIZE(1, 1)).raw(BOLD(false));
+  t.line(r.status === 'closed' ? 'Z-REPORT' : 'X-REPORT (DAY STILL OPEN)');
+  t.raw(ALIGN(0)).line(dash);
+  t.line(pair('Opened', `${manilaTime(r.opened_at)}${r.opened_by ? ' ' + r.opened_by : ''}`, cols));
+  if (r.closed_at) t.line(pair('Closed', `${manilaTime(r.closed_at)}${r.closed_by ? ' ' + r.closed_by : ''}`, cols));
+  t.line(dash);
+
+  t.raw(BOLD(true)).line('DRINKS').raw(BOLD(false));
+  t.line(pair('Orders', String(r.orders), cols));
+  t.line(pair('  Walk-in / Studio QR', `${r.walkin_orders} / ${r.online_orders}`, cols));
+  t.line(pair('Cups', String(r.cups), cols));
+  t.line(pair('Gross', money(r.gross), cols));
+  if (r.discounts) t.line(pair('Discounts', `-${money(r.discounts)}`, cols));
+  if (r.credit_redeemed) t.line(pair('Studio credit used', `-${money(r.credit_redeemed)}`, cols));
+  t.line(pair('Cash sales', money(r.drinks_cash), cols));
+  t.line(pair('QR Ph sales', money(r.drinks_qr), cols));
+  if (r.unpaid_count) t.line(pair(`Unpaid (${r.unpaid_count})`, money(r.unpaid_amount), cols));
+  t.line(dash);
+
+  t.raw(BOLD(true)).line('QR PH TOTAL').raw(BOLD(false));
+  t.line(pair('Drinks', money(r.drinks_qr), cols));
+  t.line(pair('Studio bookings', money(r.studio_qr), cols));
+  t.line(pair('Memberships', money(r.membership_qr), cols));
+  t.raw(BOLD(true)).line(pair('Match with soundbox', money(r.qr_total), cols)).raw(BOLD(false));
+  t.line(dash);
+
+  t.raw(BOLD(true)).line('CASH DRAWER').raw(BOLD(false));
+  t.line(pair('Starting cash', money(r.opening_float), cols));
+  t.line(pair('+ Cash sales', money(r.drinks_cash), cols));
+  for (const m of r.cash_moves || []) {
+    t.line(pair(`${m.amount < 0 ? '- ' : '+ '}${m.reason}`, money(Math.abs(m.amount)), cols));
+  }
+  t.raw(BOLD(true)).line(pair('Expected', money(r.expected_cash), cols)).raw(BOLD(false));
+  if (r.counted_cash != null) {
+    t.line(pair('Counted', money(r.counted_cash), cols));
+    const d = r.over_short;
+    t.raw(BOLD(true)).raw(SIZE(1, 2))
+      .line(pair(d === 0 ? 'BALANCED' : d > 0 ? 'OVER' : 'SHORT', d === 0 ? money(0) : money(Math.abs(d)), cols))
+      .raw(SIZE(1, 1)).raw(BOLD(false));
+  }
+  t.line(dash);
+
+  if ((r.by_drink || []).length) {
+    t.raw(BOLD(true)).line('CUPS BY DRINK').raw(BOLD(false));
+    for (const d of r.by_drink) t.line(pair(`${ascii(d.name).toUpperCase()}${d.hot ? ` (${d.hot} hot)` : ''}`, `${d.qty}  ${money(d.amount)}`, cols));
+    t.line(dash);
+  }
+  if ((r.cancelled || []).length) {
+    t.raw(BOLD(true)).line(`CANCELLED (${r.cancelled.length})`).raw(BOLD(false));
+    for (const c of r.cancelled) {
+      t.line(pair(`#${String(c.queue_no).padStart(3, '0')} ${c.name}`, money(c.total), cols));
+      wrap(`   ${c.reason || 'no reason'}${c.by ? ' - ' + c.by : ''}`, cols).forEach((l) => t.line(l));
+    }
+    t.line(dash);
+  }
+  if (r.note) { wrap(`Note: ${r.note}`, cols).forEach((l) => t.line(l)); t.line(dash); }
+  t.raw(ALIGN(1));
+  wrap('Internal report - not an official receipt', cols).forEach((l) => t.line(l));
+  t.raw(FEED(4)).raw(CUT);
+  return t.out();
+}
