@@ -22,6 +22,10 @@ export default function Sales() {
   if (!data) return <Spinner />;
   const paidOrders = data.orders.filter((o) => o.payment_status === 'paid');
   const drinkCash = paidOrders.reduce((s, o) => s + o.total, 0);
+  const byMethod = (m) => paidOrders.filter((o) => (o.payment_method || 'qrph') === m).reduce((s, o) => s + o.total, 0);
+  const cashDrinks = byMethod('cash');
+  const qrDrinks = drinkCash - cashDrinks;
+  const counterCount = data.orders.filter((o) => o.source === 'counter' && o.status !== 'cancelled').length;
   const credit = data.orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.credit_applied, 0);
   const studio = data.bookings.reduce((s, b) => s + b.amount, 0);
   const members = data.members.reduce((s, m) => s + m.amount, 0);
@@ -30,10 +34,10 @@ export default function Sales() {
 
   function exportCSV() {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['type', 'date', 'ref', 'name', 'mobile', 'detail', 'amount_paid', 'credit_used', 'discount', 'payment_ref', 'status']];
-    data.orders.forEach((o) => rows.push(['drinks', o.created_at, '#' + o.queue_no, o.customer_name, o.mobile, o.items.map((i) => `${i.qty}x ${i.name} ${i.temp}`).join('; '), o.payment_status === 'paid' ? o.total : 0, o.credit_applied, o.discount_amount, o.payment_ref, o.status]));
-    data.bookings.forEach((b) => rows.push(['studio', b.confirmed_at, b.code, b.name, b.mobile, `${b.hours}h from ${b.start_at}`, b.amount, '', '', b.payment_ref, b.status]));
-    data.members.forEach((m) => rows.push(['membership', m.activated_at, m.code, m.name, m.mobile, m.tier?.name, m.amount, '', '', m.payment_ref, m.status]));
+    const rows = [['type', 'date', 'ref', 'name', 'mobile', 'detail', 'amount_paid', 'method', 'credit_used', 'discount', 'payment_ref', 'status']];
+    data.orders.forEach((o) => rows.push([o.source === 'counter' ? 'drinks-walkin' : 'drinks', o.created_at, '#' + o.queue_no, o.customer_name, o.mobile, o.items.map((i) => `${i.qty}x ${i.name} ${i.temp}`).join('; '), o.payment_status === 'paid' ? o.total : 0, o.payment_method || '', o.credit_applied, o.discount_amount, o.payment_ref, o.status]));
+    data.bookings.forEach((b) => rows.push(['studio', b.confirmed_at, b.code, b.name, b.mobile, `${b.hours}h from ${b.start_at}`, b.amount, 'qrph', '', '', b.payment_ref, b.status]));
+    data.members.forEach((m) => rows.push(['membership', m.activated_at, m.code, m.name, m.mobile, m.tier?.name, m.amount, 'qrph', '', '', m.payment_ref, m.status]));
     const blob = new Blob([rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mbc-sales-${from}-to-${to}.csv`; a.click();
   }
@@ -46,12 +50,16 @@ export default function Sales() {
         <button onClick={exportCSV} className="ml-auto px-4 py-3 rounded-xl border border-accent/50 text-accent text-sm font-semibold">Export CSV</button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <Stat label="Drinks (QR paid)" value={peso(drinkCash)} />
+        <Stat label="Drink sales" value={peso(drinkCash)} />
         <Stat label="Studio bookings" value={peso(studio)} />
         <Stat label="Memberships" value={peso(members)} />
         <Stat label="Total received" value={peso(drinkCash + studio + members)} gold />
       </div>
-      <p className="text-xs text-cream/50 mt-2">Studio drink credit redeemed: {peso(credit)} · Orders: {data.orders.length} ({data.orders.filter((o) => o.status === 'cancelled').length} cancelled)</p>
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        <Stat label="Cash in drawer (drinks)" value={peso(cashDrinks)} />
+        <Stat label="QR Ph (drinks + studio + members)" value={peso(qrDrinks + studio + members)} />
+      </div>
+      <p className="text-xs text-cream/50 mt-2">Walk-in orders: {counterCount} · Studio drink credit redeemed: {peso(credit)} · Orders: {data.orders.length} ({data.orders.filter((o) => o.status === 'cancelled').length} cancelled)</p>
       <h3 className="font-serif text-xl font-bold text-accent mt-6 mb-2">Cups sold</h3>
       <div className="grid grid-cols-2 gap-1 text-sm">
         {Object.entries(cups).sort((a, b) => b[1] - a[1]).map(([n, c]) => (
