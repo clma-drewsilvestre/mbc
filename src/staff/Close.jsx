@@ -3,7 +3,7 @@ import { supabase, rpc } from '../lib/supabase';
 import { peso, fmtTime, fmtDate } from '../lib/format';
 import { load, save } from '../lib/store';
 import { Spinner, ErrorNote, Input } from '../components/ui';
-import { getPrinter, sendToRawBT, buildCloseTicket } from './printer';
+import { getPrinter, printBytes, buildCloseTicket } from './printer';
 
 // End of day: open with a starting cash float, log cash in/out, count the drawer, close.
 // The close saves a snapshot (Z-report) that can be viewed and reprinted later.
@@ -296,7 +296,7 @@ function PrintBtn({ r, label, ghost }) {
   const p = getPrinter();
   if (!p.enabled) return <p className="mt-3 text-xs text-cream/40 text-center">Turn on the ticket printer on the Bar screen to print this.</p>;
   return (
-    <button onClick={() => sendToRawBT(buildCloseTicket(r, p.width))}
+    <button onClick={() => printBytes(buildCloseTicket(r, p.width))}
       className={`mt-3 w-full rounded-xl py-3 font-semibold ${ghost ? 'border border-line text-cream/70' : 'border border-accent text-accent'}`}>{label}</button>
   );
 }

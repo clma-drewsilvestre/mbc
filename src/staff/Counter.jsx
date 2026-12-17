@@ -104,7 +104,9 @@ export default function Counter() {
       });
       setDone(o);
       const p = getPrinter();
-      if (p.enabled && p.autoOnPaid) printOrder(o, { openDrawer: o.payment_method === 'cash' });
+      // RawBT only opens from a tap, and this runs after the server answered, so on RawBT
+      // the Done screen's Print button does it. The laptop print dialog can start here.
+      if (p.enabled && p.autoOnPaid && p.method !== 'rawbt') printOrder(o, { openDrawer: o.payment_method === 'cash' });
     } catch (e) { setErr(e.message); }
     setBusy(false);
   }
@@ -282,9 +284,13 @@ function Done({ o, onNext }) {
         </div>
       )}
       <div className="grid gap-2 mt-6">
-        {p.enabled && (
+        {p.enabled ? (
           <button onClick={() => printOrder(o, { openDrawer: o.payment_method === 'cash' })}
-            className="rounded-xl border border-accent text-accent py-3 font-semibold">🖨 Print ticket{p.autoOnPaid ? ' again' : ''}</button>
+            className={`rounded-xl py-3 font-semibold ${p.method === 'rawbt' ? 'gold-fill text-lg py-4' : 'border border-accent text-accent'}`}>
+            🖨 {p.autoOnPaid && p.method !== 'rawbt' ? 'Print ticket again' : 'Print ticket'}
+          </button>
+        ) : (
+          <p className="text-xs text-cream/45">The ticket printer is off on this device — turn it on in Bar → Ticket printer.</p>
         )}
         <button onClick={onNext} className="rounded-xl py-4 font-extrabold gold-fill text-lg">Next order</button>
       </div>

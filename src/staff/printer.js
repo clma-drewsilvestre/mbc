@@ -1,4 +1,8 @@
-// Receipt printing through the RawBT app on the Android bar tablet.
+// Ticket printing. Two ways, chosen per device:
+//  - 'browser': the device's own print system (a laptop/PC with the printer installed in
+//    Windows, USB or Bluetooth). The ESC/POS ticket is drawn as a receipt-sized page and
+//    sent with window.print(). With Chrome started with --kiosk-printing it prints silently.
+//  - 'rawbt': the RawBT app on an Android tablet (below).
 //
 // RawBT (Google Play: "RawBT ESC/POS thermal printer driver") talks to the printer
 // over Bluetooth, USB or LAN. A web page hands it raw ESC/POS bytes with an
@@ -13,9 +17,10 @@ const RAWBT_SUFFIX = '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 const KEY = 'mbc.printer';
 const PRINTED_KEY = 'mbc.printed';
 
+export const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 export const DEFAULT_PRINTER = { enabled: false, width: 58, autoOnPaid: true, copies: 1, drawer: false };
 
-export function getPrinter() { return { ...DEFAULT_PRINTER, ...load(KEY, {}) }; }
+export function getPrinter() { return { ...DEFAULT_PRINTER, method: isAndroid() ? 'rawbt' : 'browser', ...load(KEY, {}) }; }
 export function setPrinter(p) { save(KEY, p); }
 
 // ---- which orders already printed (so credit-covered orders stand out) ----
@@ -150,12 +155,75 @@ export function sendToRawBT(bytes, copies = 1) {
   window.location.href = `intent:base64,${toBase64(all)}${RAWBT_SUFFIX}`;
 }
 
+// Print any ticket the way this device is set up to.
+export function printBytes(bytes, copies = 1) {
+  const p = getPrinter();
+  if (p.method === 'rawbt') sendToRawBT(bytes, copies);
+  else printInBrowser(bytes, p.width, copies);
+}
+
 export function printOrder(o, { openDrawer = false } = {}) {
   const p = getPrinter();
   let bytes = buildOrderTicket(o, p.width);
   if (openDrawer && p.drawer) bytes = new Uint8Array([...DRAWER, ...bytes]);
-  sendToRawBT(bytes, p.copies);
+  printBytes(bytes, p.copies);
   markPrinted(o.id);
+}
+
+// ---- Printing through the device's own print dialog (laptop / PC) ----
+// Reads the same ESC/POS bytes and lays them out as a receipt page, so every
+// ticket looks the same whichever way it is printed.
+export function escposToHtml(bytes, width = 58) {
+  const cols = width >= 80 ? 48 : 32;
+  const lines = [];
+  let st = { align: 0, bold: false, w: 1, h: 1 }, cur = '', curSt = null;
+  const flush = () => { lines.push({ text: cur, ...(curSt || st) }); cur = ''; curSt = null; };
+  for (let i = 0; i < bytes.length;) {
+    const c = bytes[i];
+    if (c === 0x1b) {
+      const k = bytes[i + 1];
+      if (k === 0x40) { st = { align: 0, bold: false, w: 1, h: 1 }; i += 2; }
+      else if (k === 0x61) { st = { ...st, align: bytes[i + 2] % 48 }; i += 3; }
+      else if (k === 0x45) { st = { ...st, bold: !!(bytes[i + 2] & 1) }; i += 3; }
+      else if (k === 0x64) { if (cur) flush(); for (let n = 0; n < bytes[i + 2]; n++) flush(); i += 3; }
+      else if (k === 0x70) i += 5; // cash drawer pulse: the print dialog can't send it
+      else i += 2;
+    } else if (c === 0x1d) {
+      const k = bytes[i + 1];
+      if (k === 0x21) { const n = bytes[i + 2]; st = { ...st, w: (n >> 4) + 1, h: (n & 15) + 1 }; i += 3; }
+      else if (k === 0x56) i += (bytes[i + 2] === 0x41 || bytes[i + 2] === 0x42) ? 4 : 3;
+      else i += 2;
+    } else if (c === 0x0a) { flush(); i++; }
+    else { if (!curSt) curSt = st; cur += String.fromCharCode(c); i++; }
+  }
+  if (cur) flush();
+  while (lines.length && !lines[lines.length - 1].text) lines.pop();
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const BASE = 2.5; // mm; Courier New is 0.6em wide, so 32 or 48 columns fill 48 / 72 mm
+  return '<div class="t">' + lines.map((l) =>
+    `<div class="l" style="text-align:${['left', 'center', 'right'][l.align] || 'left'};font-weight:${l.bold ? 700 : 400};font-size:${BASE * l.w}mm;height:${(BASE * 1.25 * l.h).toFixed(2)}mm"><span style="transform:scaleY(${l.h / l.w})">${esc(l.text) || '&nbsp;'}</span></div>`
+  ).join('') + '</div>';
+}
+
+function printInBrowser(bytes, width, copies = 1) {
+  const page = escposToHtml(bytes, width);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Ticket</title><style>
+    @page { margin: 0; }
+    html, body { margin: 0; background: #fff; color: #000; }
+    body { font-family: 'Courier New', Courier, monospace; }
+    .t { box-sizing: content-box; width: ${width >= 80 ? 72 : 48}mm; padding: 2mm ${width >= 80 ? 4 : 5}mm 8mm; break-after: page; }
+    .t:last-child { break-after: auto; }
+    .l { white-space: pre; line-height: 1.25; overflow: hidden; }
+    .l span { display: inline-block; transform-origin: top; }
+  </style></head><body>${page.repeat(Math.max(1, copies))}</body></html>`;
+  document.getElementById('mbc-print-frame')?.remove();
+  const f = document.createElement('iframe');
+  f.id = 'mbc-print-frame';
+  f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.error(e); } };
+  f.srcdoc = html;
+  document.body.appendChild(f);
 }
 
 // ---- End-of-day Z-report ----

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { peso, queueLabel, fmtTime, fmtDate, minsAgo } from '../lib/format';
 import { useLive, manilaMidnightISO } from './useLive';
 import { Spinner, ErrorNote } from '../components/ui';
-import { getPrinter, setPrinter, printOrder, printedIds, sendToRawBT, buildTestTicket } from './printer';
+import { getPrinter, setPrinter, printOrder, printedIds, printBytes, buildTestTicket } from './printer';
 
 // A short two-tone chime (no audio file needed). Browsers only allow sound after a tap,
 // so the barista taps "Start shift" once.
@@ -156,10 +156,28 @@ function PrinterBar({ printer, save }) {
       </button>
       {open && (
         <div className="px-3 pb-3 space-y-3 border-t border-line pt-3">
-          <p className="text-xs text-cream/55">This tablet prints through the RawBT app (Android). Install RawBT from Google Play, pair your printer in RawBT, then turn this on. These settings are saved on this tablet only.</p>
+          <p className="text-xs text-cream/55">These settings are saved on this device only — set them up on each laptop or tablet that prints.</p>
           <Toggle label="Use the ticket printer" on={printer.enabled} set={(v) => set({ enabled: v })} />
+          <div>
+            <div className="mb-1.5">How this device prints</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {[['browser', 'Laptop / PC', 'Printer installed in Windows (USB or Bluetooth)'], ['rawbt', 'RawBT app', 'Android tablet + RawBT']].map(([v, l, d]) => (
+                <button key={v} onClick={() => set({ method: v })}
+                  className={`rounded-lg px-3 py-2 text-left ${printer.method === v ? 'bg-accent text-espresso' : 'border border-line text-cream/70'}`}>
+                  <b className="block">{l}</b><span className="text-[11px] opacity-75">{d}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-cream/50 mt-1.5">
+              {printer.method === 'browser'
+                ? 'Install the printer in Windows first (its driver, 58 or 80mm paper) and make it the default printer. Each print opens the print dialog; to print without the dialog, open Chrome from a shortcut with --kiosk-printing (see the setup notes).'
+                : 'Android + Chrome only. Install RawBT from Google Play and pair the printer inside RawBT. RawBT only opens from a tap, so print from the Print buttons.'}
+            </p>
+          </div>
           <Toggle label="Print automatically when paid (“received” / counter charge)" on={printer.autoOnPaid} set={(v) => set({ autoOnPaid: v })} />
-          <Toggle label="Open the cash drawer on cash sales (drawer plugged into the printer)" on={printer.drawer} set={(v) => set({ drawer: v })} />
+          {printer.method === 'rawbt'
+            ? <Toggle label="Open the cash drawer on cash sales (drawer plugged into the printer)" on={printer.drawer} set={(v) => set({ drawer: v })} />
+            : <p className="text-xs text-cream/50">Cash drawer: turn on “open drawer” in the printer's Windows driver settings.</p>}
           <div className="flex items-center justify-between gap-3">
             <span>Paper width</span>
             <div className="flex gap-1.5">
@@ -178,7 +196,7 @@ function PrinterBar({ printer, save }) {
               ))}
             </div>
           </div>
-          <button onClick={() => sendToRawBT(buildTestTicket(printer.width))}
+          <button onClick={() => printBytes(buildTestTicket(printer.width))}
             className="w-full rounded-lg border border-accent text-accent py-2.5 font-semibold">Print a test ticket</button>
         </div>
       )}
